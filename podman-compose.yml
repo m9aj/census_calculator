@@ -1,0 +1,15 @@
+version: "3.9"
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Containerfile
+    container_name: census-calculator
+    ports:
+      - "8080:8000"
+    volumes:
+      - ./Cutoffs.ods:/app/Cutoffs.ods:ro
+    environment:
+      - PYTHONUNBUFFERED=1
+    restart: unless-stopped

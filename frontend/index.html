@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Streamlined hospital patient census calculator and provider assignment scheduler. Matches local Cutoffs spreadsheet guidelines.">
+    <title>Hospital Patient Census & Provider Scheduler</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- CSS Link -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="dark-mode">
+    <div class="glow-container">
+        <div class="glow-orb orb-1"></div>
+        <div class="glow-orb orb-2"></div>
+    </div>
+    
+    <header class="main-header">
+        <div class="header-content">
+            <div class="logo-area">
+                <svg class="logo-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 16.5c-1.5 1.26-2.5 3.19-2.5 5.5s1 4.24 2.5 5.5"/><path d="M19.5 16.5c1.5 1.26 2.5 3.19 2.5 5.5s-1 4.24-2.5 5.5"/><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                <div class="logo-text">
+                    <span class="logo-title">MedCensus</span>
+                    <span class="logo-subtitle">Provider Allocation Tool</span>
+                </div>
+            </div>
+            <div class="status-indicator">
+                <span class="status-dot green" id="status-dot"></span>
+                <span class="status-text" id="status-text">Connecting to server...</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="dashboard-container">
+        <div class="title-section">
+            <h1 id="main-title">Provider Workload Assignment</h1>
+            <p class="section-desc">Determine patient load distribution based on census and active provider count.</p>
+        </div>
+
+        <div class="dashboard-grid">
+            <!-- Left Side: Inputs and Configuration -->
+            <section class="config-panel card" aria-labelledby="config-heading">
+                <h2 id="config-heading" class="card-title">1. Configuration</h2>
+                
+                <!-- Census Input -->
+                <div class="control-group">
+                    <div class="control-header">
+                        <label for="census-input" class="control-label">Hospital Patient Census</label>
+                        <div class="census-badge-container">
+                            <input type="number" id="census-input" min="100" max="150" value="103" class="number-input">
+                            <span class="unit-label">Patients</span>
+                        </div>
+                    </div>
+                    
+                    <div class="slider-container">
+                        <input type="range" id="census-slider" min="100" max="150" value="103" class="range-slider">
+                        <div class="range-labels">
+                            <span>100</span>
+                            <span>110</span>
+                            <span>120</span>
+                            <span>130</span>
+                            <span>140</span>
+                            <span>150</span>
+                        </div>
+                    </div>
+
+                    <!-- Quick Preset Buttons -->
+                    <div class="preset-group">
+                        <span class="preset-label">Presets:</span>
+                        <button type="button" class="preset-btn" data-value="100">100</button>
+                        <button type="button" class="preset-btn" data-value="103">103</button>
+                        <button type="button" class="preset-btn" data-value="115">115</button>
+                        <button type="button" class="preset-btn" data-value="120">120</button>
+                        <button type="button" class="preset-btn" data-value="126">126</button>
+                        <button type="button" class="preset-btn" data-value="140">140</button>
+                    </div>
+                </div>
+
+                <!-- Provider Count Selection -->
+                <div class="control-group">
+                    <div class="control-header">
+                        <label class="control-label">Available Providers</label>
+                        <span class="selection-display" id="providers-count-display">6 Providers (A - F)</span>
+                    </div>
+                    <div class="provider-selector-grid" id="provider-selector">
+                        <button type="button" class="prov-select-btn" data-count="5">5</button>
+                        <button type="button" class="prov-select-btn active" data-count="6">6</button>
+                        <button type="button" class="prov-select-btn" data-count="7">7</button>
+                        <button type="button" class="prov-select-btn" data-count="8">8</button>
+                    </div>
+                </div>
+
+                <!-- Mode Selection -->
+                <div class="control-group">
+                    <label class="control-label">Allocation Strategy</label>
+                    <div class="strategy-toggle-container">
+                        <button type="button" class="strategy-btn active" id="strategy-auto" data-mode="automatic">
+                            <span class="btn-title">Auto-Detect</span>
+                            <span class="btn-desc">Inadequate if overloaded</span>
+                        </button>
+                        <button type="button" class="strategy-btn" id="strategy-normal" data-mode="normal">
+                            <span class="btn-title">Normal</span>
+                            <span class="btn-desc">Even split (max 18)</span>
+                        </button>
+                        <button type="button" class="strategy-btn" id="strategy-inadequate" data-mode="inadequate">
+                            <span class="btn-title">Surge Staffing</span>
+                            <span class="btn-desc">25-patient loads</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Active Mode Card Status -->
+                <div class="mode-status-alert alert-neutral" id="mode-status-card">
+                    <div class="alert-icon-container">
+                        <span id="mode-icon">ℹ️</span>
+                    </div>
+                    <div class="alert-details">
+                        <h3 class="alert-title" id="mode-status-title">Status</h3>
+                        <p class="alert-text" id="mode-status-desc">Calculating assignments...</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right Side: Outputs & Grid -->
+            <section class="results-panel" aria-labelledby="results-heading">
+                <div class="results-header">
+                    <h2 id="results-heading" class="results-title">2. Assignments (A - H)</h2>
+                    <span class="source-badge" id="source-badge">Computed dynamically</span>
+                </div>
+
+                <!-- Providers Allocation Grid -->
+                <div class="providers-grid" id="providers-grid">
+                    <!-- Provider cards will be generated by JavaScript -->
+                </div>
+
+                <!-- Allocation Summary Metrics -->
+                <div class="summary-card card">
+                    <h3 class="summary-title">Allocation Analytics</h3>
+                    <div class="metrics-grid">
+                        <div class="metric-item">
+                            <span class="metric-label">Total Allocated</span>
+                            <span class="metric-value" id="metric-total-assigned">0</span>
+                            <span class="metric-sub" id="metric-census-diff">mismatch</span>
+                        </div>
+                        <div class="metric-item">
+                            <span class="metric-label">Avg Load / Active</span>
+                            <span class="metric-value" id="metric-avg-load">0</span>
+                            <span class="metric-sub">Patients</span>
+                        </div>
+                        <div class="metric-item">
+                            <span class="metric-label">Surge Staffing</span>
+                            <span class="metric-value highlight-gold" id="metric-extra-pay">0</span>
+                            <span class="metric-sub">Providers (>=25)</span>
+                        </div>
+                        <div class="metric-item">
+                            <span class="metric-label">Active Cap Limit</span>
+                            <span class="metric-value" id="metric-cap-limit">18</span>
+                            <span class="metric-sub">Patients</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <footer class="main-footer">
+        <p>MedCensus Calculator &copy; 2026.</p>
+    </footer>
+
+    <!-- JS Link -->
+    <script src="app.js"></script>
+</body>
+</html>
